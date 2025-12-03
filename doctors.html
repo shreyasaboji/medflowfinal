@@ -1,0 +1,186 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Doctors & Rooms</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" style="color:#fff;text-decoration:none;">← Home</a>
+    <div style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+      <label data-i18n="language"></label>
+      <select id="langSelect">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2 data-i18n="manage_doctors">Manage Doctors</h2>
+
+    <div class="card">
+      <form id="docForm">
+        <label data-i18n="enter_doctor_name">Enter Doctor Name</label>
+        <input id="docName" type="text" required data-i18n-placeholder="enter_doctor_name" />
+
+        <label data-i18n="enter_room_number">Room Number</label>
+        <input id="docRoom" type="text" data-i18n-placeholder="enter_room_number" />
+
+        
+        <select id="docDept">
+          <option value="" data-i18n="select_department_placeholder">-- Select Department --</option>
+        </select>
+
+        <div style="margin-top:8px">
+          <button type="submit" data-i18n="add_doctor">Add Doctor</button>
+          <button type="button" id="clearDoc" data-i18n="clear">Clear</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="docList"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const langSelect = document.getElementById("langSelect");
+
+    // get saved language or default to English
+    function getLang(){
+      return localStorage.getItem("flowcare_lang") || "en";
+    }
+    function setLang(l){
+      localStorage.setItem("flowcare_lang", l);
+      updateText();
+      renderDocs(); // update department names in doctor list
+    }
+
+    langSelect.value = getLang();
+    langSelect.addEventListener("change", () => setLang(langSelect.value));
+
+    // translations
+    const translations = {
+      en:{
+        language:"Language",
+        manage_doctors:"Manage Doctors",
+        enter_doctor_name:"Enter Doctor Name",
+        enter_room_number:"Room Number",
+        choose_department:"Choose Department",
+        select_department_placeholder:"-- Select Department --",
+        add_doctor:"Add Doctor",
+        clear:"Clear",
+        edit:"Edit",
+        delete:"Delete",
+        no_doctors_yet:"No doctors yet"
+      },
+      kn:{
+        language:"ಭಾಷೆ",
+        manage_doctors:"ಡಾಕ್ಟರ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಿ",
+        enter_doctor_name:"ಡಾಕ್ಟರ್ ಹೆಸರು ನಮೂದಿಸಿ",
+        enter_room_number:"ಕೊಠಡಿ ಸಂಖ್ಯೆ",
+        choose_department:"ವಿಭಾಗ ಆಯ್ಕೆಮಾಡಿ",
+        select_department_placeholder:"-- ವಿಭಾಗ ಆಯ್ಕೆಮಾಡಿ --",
+        add_doctor:"ಡಾಕ್ಟರ್ ಸೇರಿಸಿ",
+        clear:"ಸ್ಪಷ್ಟ",
+        edit:"ಸಂಪಾದಿಸಿ",
+        delete:"ಅಳಿಸಿ",
+        no_doctors_yet:"ಇವರೆಗೆ ಡಾಕ್ಟರ್‌ಗಳು ಇಲ್ಲ"
+      }
+    };
+
+    function __(key){
+      const lang = getLang();
+      return translations[lang][key] || key;
+    }
+
+    function updateText(){
+      document.querySelectorAll("[data-i18n]").forEach(el=>{
+        el.textContent = __(el.getAttribute("data-i18n"));
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{
+        el.placeholder = __(el.getAttribute("data-i18n-placeholder"));
+      });
+      // update select default option
+      const select = document.getElementById("docDept");
+      const firstOpt = select.querySelector("option[value='']");
+      if(firstOpt) firstOpt.textContent = __("select_department_placeholder");
+    }
+
+    updateText();
+
+    // ------------------------
+    // Doctors management logic
+    const docForm = document.getElementById('docForm');
+    const docName = document.getElementById('docName');
+    const docRoom = document.getElementById('docRoom');
+    const docDept = document.getElementById('docDept');
+    const docList = document.getElementById('docList');
+    let editing=null;
+
+    function populateDeptSelect(){
+      const depts = getDepartments(); // from app.js
+      docDept.innerHTML = '<option value="">' + __("select_department_placeholder") + '</option>' +
+        depts.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
+    }
+
+    function renderDocs(){
+      const docs = getDoctors();
+      if(docs.length===0) { 
+        docList.innerHTML='<div class="card">'+__("no_doctors_yet")+'</div>'; 
+        return; 
+      }
+      docList.innerHTML = docs.map(d=>{
+        const dept = findDept(d.deptId);
+        return `<div class="card" style="display:flex;justify-content:space-between;align-items:center; margin-bottom:5px;">
+          <div>
+            <div style="font-weight:700">${d.name} <small style="color:#666">(${d.room||'—'})</small></div>
+            <div style="font-size:13px;color:#555">${dept?dept.name:'—'}</div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button data-edit="${d.id}">${__("edit")}</button>
+            <button data-del="${d.id}">${__("delete")}</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    docForm.addEventListener('submit', e=>{
+      e.preventDefault();
+      if(!docName.value.trim()) return alert(__('enter_doctor_name'));
+      const list = getDoctors();
+      if(editing){
+        const updated = list.map(x=> x.id===editing ? {...x, name:docName.value, room:docRoom.value, deptId:docDept.value} : x);
+        saveDoctors(updated); editing=null;
+      } else {
+        saveDoctors([{ id: cryptoRandomId(), name: docName.value, room: docRoom.value, deptId: docDept.value }, ...list]);
+      }
+      docForm.reset(); populateDeptSelect(); renderDocs();
+    });
+
+    docList.addEventListener('click', e=>{
+      if(e.target.dataset.edit){
+        const id = e.target.dataset.edit;
+        const d = getDoctors().find(x=>x.id===id);
+        editing = id; docName.value = d.name; docRoom.value = d.room; docDept.value = d.deptId || '';
+      }
+      if(e.target.dataset.del){
+        if(!confirm(__('delete')+'?')) return;
+        saveDoctors(getDoctors().filter(x=>x.id!==e.target.dataset.del));
+        renderDocs();
+      }
+    });
+
+    document.getElementById('clearDoc').addEventListener('click', ()=>{
+      editing=null;
+      docForm.reset();
+      populateDeptSelect();
+    });
+
+    // init
+    populateDeptSelect(); renderDocs();
+  </script>
+</body>
+</html>

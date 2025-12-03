@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Analytics</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    #bars div { margin-bottom:8px; }
+    #bars div div { height:20px; display:inline-block; vertical-align:middle; }
+    #bars small { margin-left:5px; color:#555; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" style="color:#fff;text-decoration:none;">← Home</a>
+    <div style="margin-left:auto;">
+      <label data-i18n="language"></label>
+      <select id="langSelect">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2 data-i18n="analytics"></h2>
+
+    <div id="summary" class="card"></div>
+
+    <div class="card">
+      <h3 data-i18n="home_patient"></h3>
+      <div id="bars"></div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      // Language select
+      const langSelect = document.getElementById("langSelect");
+      langSelect.value = getLang();
+      langSelect.addEventListener("change", () => setLang(langSelect.value));
+
+      // Update text translations
+      updateText();
+
+      // Render analytics from app.js
+      if (typeof renderAnalytics === "function") renderAnalytics();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Patient Token Status</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { max-width:480px; margin:0 auto; padding:12px; font-family:Arial, sans-serif; }
+    .big { font-size:32px; font-weight:700; }
+    .card { padding:12px; margin:10px 0; border:1px solid #ccc; border-radius:8px; }
+    button { padding:8px 12px; cursor:pointer; }
+    select, input { padding:6px; width:100%; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <header class="topbar" style="display:flex; align-items:center; background:#007bff; color:#fff; padding:10px;">
+    <a href="index.html" style="color:#fff;text-decoration:none;">← Home</a>
+    <div style="margin-left:auto;">
+      <label data-i18n="language"></label>
+      <select id="langSelect">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <h2 data-i18n="token_status"></h2>
+
+    <!-- PICK DEPARTMENT -->
+    <div class="card">
+      <label data-i18n="choose_department"></label>
+      <select id="pickDept"></select>
+      <div style="margin-top:10px">
+        <button id="getToken" data-i18n="get_token"></button>
+      </div>
+    </div>
+
+    <!-- NOW SERVING DISPLAY -->
+    <div id="tokenCard" class="card" style="display:none;">
+      <div data-i18n="now_serving"></div>
+      <div id="nowServingNum" class="big">0</div>
+      <div id="tokenInfo" style="color:#666"></div>
+      <div style="margin-top:10px">
+        <button id="refreshNow" data-i18n="reset"></button>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    /* ==========================
+       LANGUAGE INIT
+    ========================== */
+    const langSelect = document.getElementById("langSelect");
+    langSelect.value = getLang();
+    langSelect.addEventListener("change", () => setLang(langSelect.value));
+    updateText();
+
+    /* ==========================
+       DEPARTMENT LIST POPULATION
+    ========================== */
+    const pickDept = document.getElementById('pickDept');
+    function populateDeptPick() {
+      const depts = getDepartments();
+      if(!pickDept) return;
+      pickDept.innerHTML = '<option value="">'+__('select_department_placeholder')+'</option>' +
+        depts.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
+    }
+    populateDeptPick();
+
+    /* ==========================
+       NOW SERVING DISPLAY
+    ========================== */
+    const nowServingNum = document.getElementById('nowServingNum');
+    const tokenCard = document.getElementById('tokenCard');
+
+    function updateNowServingDisplay() {
+      const n = getNowServing();
+      nowServingNum.textContent = n;
+      tokenCard.style.display = n > 0 ? 'block' : 'none';
+    }
+    updateNowServingDisplay();
+
+    /* ==========================
+       GET TOKEN BUTTON
+    ========================== */
+    document.getElementById('getToken').addEventListener('click', () => {
+      const deptId = pickDept.value;
+      if(!deptId) return alert(__('choose_department'));
+      
+      const tokens = getTokens();
+      const newTokenNum = tokens.length > 0 ? Math.max(...tokens.map(t=>t.num)) + 1 : 1;
+      
+      tokens.push({ num: newTokenNum, deptId, time: new Date().toISOString() });
+      saveTokens(tokens);
+      setNowServing(newTokenNum);
+      updateNowServingDisplay();
+      announceToken(newTokenNum);
+    });
+
+    /* ==========================
+       RESET BUTTON
+    ========================== */
+    document.getElementById('refreshNow').addEventListener('click', () => {
+      setNowServing(0);
+      updateNowServingDisplay();
+    });
+
+    /* ==========================
+       REFRESH DEPT LIST WHEN CHANGES HAPPEN
+    ========================== */
+    if(typeof populateDeptSelect === 'function') populateDeptSelect();
+  </script>
+</body>
+</html>

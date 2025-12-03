@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <a href="index.html" style="color:#fff;text-decoration:none;">← Home</a>
+
+    <div style="margin-left:auto;">
+      <label data-i18n="language"></label>
+      <select id="langSelect">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2 data-i18n="admin dashboard"></h2>
+
+    <div class="card">
+      <button id="callNext" data-i18n="call_next"></button>
+
+      <input id="specificNum" type="number" placeholder="" />
+
+      <button id="setNow" data-i18n="set_now_serving"></button>
+      <button id="resetNow" data-i18n="reset"></button>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+
+  <script>
+
+    /* ===========================================================
+       LANGUAGE INITIALIZATION
+    ============================================================ */
+
+    const langSelect = document.getElementById("langSelect");
+    langSelect.value = getLang();
+    langSelect.addEventListener("change", () => setLang(langSelect.value));
+    updateText();
+
+    document.getElementById('specificNum').placeholder = __('enter_valid_number');
+
+
+    /* ===========================================================
+       🔊 VOICE ANNOUNCEMENT FUNCTION
+    ============================================================ */
+
+    function announce(num) {
+  const lang = getLang();
+
+  let message = "";
+
+  if (lang === "kn") {
+    // Kannada text (spoken using fallback Indian TTS)
+    message = `ಟೋಕನ್ ಸಂಖ್ಯೆ ${num} ದಯವಿಟ್ಟು ಕೌಂಟರ್ ಗೆ ಬನ್ನಿ`;
+  } else {
+    message = `Token number ${num}, please proceed to the counter`;
+  }
+
+  let utter = new SpeechSynthesisUtterance(message);
+
+  // BEST universal configuration
+  if (lang === "kn") {
+    // Even if Kannada voice does not exist, hi-IN sounds natural
+    utter.lang = "hi-IN";   
+  } else {
+    utter.lang = "en-US";
+  }
+
+  speechSynthesis.cancel();  // stop previous voices
+  speechSynthesis.speak(utter);
+}
+
+
+
+    /* ===========================================================
+       BUTTON EVENTS
+    ============================================================ */
+
+    // CALL NEXT
+    document.getElementById('callNext').addEventListener('click', () => {
+      const now = getNowServing();
+      const next = now + 1;
+
+      setNowServing(next);
+      announce(next);  // 🔊 speak new number
+    });
+
+    // SET SPECIFIC NUMBER
+    document.getElementById('setNow').addEventListener('click', () => {
+      const num = Number(document.getElementById('specificNum').value);
+      if (num > 0) {
+        setNowServing(num);
+        announce(num);  // 🔊 speak manually set number
+      }
+    });
+
+    // RESET
+    document.getElementById('resetNow').addEventListener('click', () => {
+      setNowServing(0);
+    });
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MedPlus — Home</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <img src="logo.png" alt="FlowCare" class="logo" onerror="this.style.display='none'"/>
+    <h1>MedPlus</h1>
+    <div style="margin-left:auto;">
+      <label data-i18n="language"></label>
+      <select id="langSelect">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Staff / Admin -->
+    <h2 data-i18n="Staff"></h2>
+    <nav class="links">
+      <a href="admin.html" data-i18n="admin dashboard"></a>
+      <a href="departments.html" data-i18n="manage departments"></a>
+      <a href="doctors.html" data-i18n="manage doctors"></a>
+      <a href="analytics.html" data-i18n="analytics"></a>
+    </nav>
+
+    <!-- Patient -->
+    <h2 data-i18n="patient"></h2>
+    <nav class="links">
+      <a href="pwa.html" data-i18n="token status"></a>
+      <a href="display.html" target="_blank" data-i18n="display board"></a>
+    </nav>
+
+    <section style="margin-top:20px;color:#666">
+      <small data-i18n="files_info"></small>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    // language switcher
+    const langSelect = document.getElementById("langSelect");
+    langSelect.value = getLang();
+    langSelect.addEventListener("change", () => setLang(langSelect.value));
+    // update text initially
+    updateText();
+  </script>
+</body>
+</html>

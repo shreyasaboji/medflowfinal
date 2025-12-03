@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Display Board</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body{ background:#002B5B; color:#fff; height:100vh; margin:0; display:flex; align-items:center; justify-content:center; }
+    .wrap{ text-align:center; }
+    .num{ font-size:200px; font-weight:800; letter-spacing:6px; }
+    .room{ font-size:36px; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div data-i18n="now_serving" style="font-size:64px; font-weight:700"></div>
+    <div id="now" class="num">--</div>
+    <div id="room" class="room">Please wait</div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    updateText();
+
+    function render(){
+      const n = getNowServing();
+      document.getElementById('now').textContent = n || '--';
+      const tokens = getTokens();
+      const t = tokens.find(t=>t.number===n);
+      const room = t ? ( (function(){ const doc = getDoctors()[0]; return doc ? `Room ${doc.room||'—'}` : 'Proceed to desk'; })() ) : 'Please wait';
+      document.getElementById('room').textContent = room;
+    }
+window.addEventListener("storage", e => {
+  if (e.key === "flowcare_now_serving_v1") {
+    announceToken(Number(e.newValue));
+  }
+});
+
+    render();
+    setInterval(render, 1000);
+    window.addEventListener('storage', e=>{ if(e.key==='flowcare_lastaction'||e.key==='flowcare_now_serving_v1') render(); });
+  </script>
+</body>
+</html>

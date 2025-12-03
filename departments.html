@@ -1,0 +1,175 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Departments</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" style="color:#fff;text-decoration:none;">← Home</a>
+    <div style="margin-left:auto;">
+      <label data-i18n="language"></label>
+      <select id="langSelect">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2 data-i18n="manage_departments"></h2>
+
+    <div class="card">
+      <form id="deptForm">
+        <input id="deptName" type="text" placeholder="" required />
+        <input id="deptColor" type="color" value="#00aaff" />
+        <input id="deptAvg" type="number" min="1" value="10" style="width:110px" />
+        <button id="saveDept"></button>
+        <button type="button" id="clearDept"></button>
+      </form>
+    </div>
+
+    <div id="deptList"></div>
+  </main>
+
+  <script src="app.js"></script>
+ <script>
+/* --------------------------------------
+   Language Handling
+-------------------------------------- */
+const langSelect = document.getElementById("langSelect");
+langSelect.value = getLang();
+langSelect.addEventListener("change", () => {
+  setLang(langSelect.value);
+  updateText();
+  renderDepartments();
+});
+
+updateText();
+document.getElementById('deptName').placeholder = __('enter_name');
+document.getElementById('saveDept').textContent = __('add_department');
+document.getElementById('clearDept').textContent = __('clear');
+
+
+/* --------------------------------------
+   Storage Functions (Required)
+-------------------------------------- */
+function getDepartments() {
+  return JSON.parse(localStorage.getItem("flowcare_departments") || "[]");
+}
+
+function saveDepartments(list) {
+  localStorage.setItem("flowcare_departments", JSON.stringify(list));
+}
+
+function cryptoRandomId() {
+  return Math.random().toString(36).substring(2, 10);
+}
+
+
+/* --------------------------------------
+   Form + Rendering Logic
+-------------------------------------- */
+const deptForm = document.getElementById('deptForm');
+const deptName = document.getElementById('deptName');
+const deptColor = document.getElementById('deptColor');
+const deptAvg = document.getElementById('deptAvg');
+const deptList = document.getElementById('deptList');
+
+deptForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  const depts = getDepartments();
+  depts.push({
+    id: cryptoRandomId(),
+    name: deptName.value,
+    color: deptColor.value,
+    avgTime: deptAvg.value
+  });
+  saveDepartments(depts);
+  deptForm.reset();
+  renderDepts();
+});
+
+function renderDepts(){
+  const depts = getDepartments();
+  if(depts.length===0){
+    deptList.innerHTML = '<div class="card">No departments yet</div>';
+    return;
+  }
+  deptList.innerHTML = depts.map(d=>`
+    <div class="card" style="border-left:5px solid ${d.color}; display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+      <div><strong>${d.name}</strong> <small>(${d.avgTime} min avg)</small></div>
+      <div style="display:flex; gap:5px;">
+        <button data-edit="${d.id}">Edit</button>
+        <button data-del="${d.id}">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+renderDepts();
+
+
+/* ----------- ADD / EDIT FORM ----------- */
+deptForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+
+  const name = deptName.value.trim();
+  if (!name) return alert(__('enter_name'));
+
+  const list = getDepartments();
+
+  if (editing) {
+    const updated = list.map(d =>
+      d.id === editing
+        ? { ...d, name, color: deptColor.value, avg: deptAvg.value }
+        : d
+    );
+    saveDepartments(updated);
+    editing = null;
+  } else {
+    list.unshift({
+      id: cryptoRandomId(),
+      name,
+      color: deptColor.value,
+      avg: deptAvg.value
+    });
+    saveDepartments(list);
+  }
+
+  deptForm.reset();
+  renderDepartments();
+});
+
+/* ----------- EDIT / DELETE BUTTONS ----------- */
+deptList.addEventListener("click", (e) => {
+  const id = e.target.dataset.edit;
+  const del = e.target.dataset.del;
+
+  if (id) {
+    const d = getDepartments().find(x => x.id === id);
+    editing = id;
+    deptName.value = d.name;
+    deptColor.value = d.color;
+    deptAvg.value = d.avg;
+  }
+
+  if (del) {
+    if (!confirm(__('delete') + "?")) return;
+    saveDepartments(getDepartments().filter(x => x.id !== del));
+    renderDepartments();
+  }
+});
+
+/* ----------- CLEAR BUTTON ----------- */
+document.getElementById("clearDept").addEventListener("click", () => {
+  editing = null;
+  deptForm.reset();
+});
+
+renderDepartments();
+</script>
+  </script>
+</body>
+</html>
